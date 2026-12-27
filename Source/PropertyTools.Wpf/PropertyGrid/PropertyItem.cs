@@ -57,6 +57,10 @@ namespace PropertyTools.Wpf
             this.SelectedValuePath = string.Empty;
 
             this.FontSize = double.NaN;
+
+            // The default enum value (WrapWithOverflow) neither breaks long words nor scrolls horizontally,
+            // so the caret could move outside the visible part of the text box.
+            this.TextWrapping = propertyDescriptor?.PropertyType == typeof(string) ? TextWrapping.Wrap : TextWrapping.NoWrap;
         }
 
         /// <summary>
@@ -554,7 +558,7 @@ namespace PropertyTools.Wpf
 		/// <summary>
 		/// Gets or sets the text wrapping.
 		/// </summary>
-		/// <value>The text wrapping.</value>
+		/// <value>The text wrapping. The default is <see cref="System.Windows.TextWrapping.Wrap" /> for string properties and <see cref="System.Windows.TextWrapping.NoWrap" /> for other property types.</value>
 		public TextWrapping TextWrapping { get; set; }
 
         /// <summary>
