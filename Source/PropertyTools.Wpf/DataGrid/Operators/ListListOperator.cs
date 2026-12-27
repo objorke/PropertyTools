@@ -34,7 +34,7 @@ namespace PropertyTools.Wpf
         /// </returns>
         public override bool CanDeleteColumns()
         {
-            return true;
+            return this.Owner.CanDelete;
         }
 
         /// <summary>
@@ -45,7 +45,7 @@ namespace PropertyTools.Wpf
         /// </returns>
         public override bool CanInsertColumns()
         {
-            return true;
+            return this.Owner.CanInsert;
         }
 
         /// <summary>
