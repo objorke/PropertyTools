@@ -12,6 +12,7 @@ namespace PropertyTools.Wpf.Tests.PropertyGridNamespace
     using System.Windows;
     using System.Windows.Controls;
     using System.Windows.Controls.Primitives;
+    using System.Windows.Threading;
 
     using NUnit.Framework;
 
@@ -114,6 +115,7 @@ namespace PropertyTools.Wpf.Tests.PropertyGridNamespace
             var factory = new TestablePropertyGridControlFactory();
             var control = (Selector)factory.CreateEnumControlForTesting(property);
             control.DataContext = model;
+            ProcessPendingBindings();
 
             // Act
             control.SelectedItem = DescribedEnum.Second;
@@ -130,9 +132,20 @@ namespace PropertyTools.Wpf.Tests.PropertyGridNamespace
 
         private static string GetDisplayedText(ItemsControl control, object item)
         {
+            // The template is normally sealed when it is applied to an item container.
+            control.ItemTemplate.Seal();
             var textBlock = (TextBlock)control.ItemTemplate.LoadContent();
             textBlock.DataContext = item;
+            ProcessPendingBindings();
             return textBlock.Text;
+        }
+
+        /// <summary>
+        /// Runs the pending dispatcher operations, since bindings created without a data context are activated by the dispatcher.
+        /// </summary>
+        private static void ProcessPendingBindings()
+        {
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
         }
 
         private class TestablePropertyGridControlFactory : PropertyGridControlFactory
