@@ -11,8 +11,11 @@ namespace PropertyTools.Wpf.Tests.PropertyGridNamespace
     using System.Threading;
     using System.Windows;
     using System.Windows.Controls;
+    using System.Windows.Controls.Primitives;
 
     using NUnit.Framework;
+
+    using PropertyTools.DataAnnotations;
 
     [TestFixture]
     [Apartment(ApartmentState.STA)]
@@ -53,12 +56,120 @@ namespace PropertyTools.Wpf.Tests.PropertyGridNamespace
             }
         }
 
+        [TestCase(SelectorStyle.ComboBox)]
+        [TestCase(SelectorStyle.ListBox)]
+        public void CreateEnumControl_ValuesWithDescriptions_DisplaysDescriptions(SelectorStyle selectorStyle)
+        {
+            // Arrange
+            var property = CreateEnumProperty(nameof(EnumModel.Described), selectorStyle);
+            var factory = new TestablePropertyGridControlFactory();
+
+            // Act
+            var control = (Selector)factory.CreateEnumControlForTesting(property);
+
+            // Assert
+            Assert.That(control.ItemTemplate, Is.Not.Null);
+            Assert.That(GetDisplayedText(control, DescribedEnum.First), Is.EqualTo("The first"));
+            Assert.That(GetDisplayedText(control, DescribedEnum.Second), Is.EqualTo("Second"));
+        }
+
+        [TestCase(SelectorStyle.ComboBox)]
+        [TestCase(SelectorStyle.ListBox)]
+        public void CreateEnumControl_NullableEnumWithDescriptions_IncludesNullAndDisplaysDescriptions(SelectorStyle selectorStyle)
+        {
+            // Arrange
+            var property = CreateEnumProperty(nameof(EnumModel.NullableDescribed), selectorStyle);
+            var factory = new TestablePropertyGridControlFactory();
+
+            // Act
+            var control = (Selector)factory.CreateEnumControlForTesting(property);
+
+            // Assert
+            Assert.That(control.Items.Contains(null), Is.True);
+            Assert.That(GetDisplayedText(control, DescribedEnum.First), Is.EqualTo("The first"));
+        }
+
+        [TestCase(SelectorStyle.ComboBox)]
+        [TestCase(SelectorStyle.ListBox)]
+        public void CreateEnumControl_ValuesWithoutDescriptions_KeepsDefaultPresentation(SelectorStyle selectorStyle)
+        {
+            // Arrange
+            var property = CreateEnumProperty(nameof(EnumModel.Plain), selectorStyle);
+            var factory = new TestablePropertyGridControlFactory();
+
+            // Act
+            var control = (Selector)factory.CreateEnumControlForTesting(property);
+
+            // Assert
+            Assert.That(control.ItemTemplate, Is.Null);
+        }
+
+        [TestCase(SelectorStyle.ComboBox)]
+        [TestCase(SelectorStyle.ListBox)]
+        public void CreateEnumControl_SelectItem_UpdatesPropertyWithEnumValue(SelectorStyle selectorStyle)
+        {
+            // Arrange
+            var model = new EnumModel();
+            var property = CreateEnumProperty(nameof(EnumModel.Described), selectorStyle);
+            var factory = new TestablePropertyGridControlFactory();
+            var control = (Selector)factory.CreateEnumControlForTesting(property);
+            control.DataContext = model;
+
+            // Act
+            control.SelectedItem = DescribedEnum.Second;
+
+            // Assert
+            Assert.That(model.Described, Is.EqualTo(DescribedEnum.Second));
+        }
+
+        private static PropertyItem CreateEnumProperty(string propertyName, SelectorStyle selectorStyle)
+        {
+            var properties = TypeDescriptor.GetProperties(typeof(EnumModel));
+            return new PropertyItem(properties.Find(propertyName, false), properties) { SelectorStyle = selectorStyle };
+        }
+
+        private static string GetDisplayedText(ItemsControl control, object item)
+        {
+            var textBlock = (TextBlock)control.ItemTemplate.LoadContent();
+            textBlock.DataContext = item;
+            return textBlock.Text;
+        }
+
         private class TestablePropertyGridControlFactory : PropertyGridControlFactory
         {
             public FrameworkElement CreateDefaultControlForTesting(PropertyItem property)
             {
                 return this.CreateDefaultControl(property);
             }
+
+            public FrameworkElement CreateEnumControlForTesting(PropertyItem property)
+            {
+                return this.CreateEnumControl(property, new PropertyControlFactoryOptions());
+            }
+        }
+
+        private enum DescribedEnum
+        {
+            [System.ComponentModel.Description("The first")]
+            First,
+
+            Second
+        }
+
+        private enum PlainEnum
+        {
+            First,
+
+            Second
+        }
+
+        private class EnumModel
+        {
+            public DescribedEnum Described { get; set; }
+
+            public DescribedEnum? NullableDescribed { get; set; }
+
+            public PlainEnum Plain { get; set; }
         }
 
         private class FloatingPointModel

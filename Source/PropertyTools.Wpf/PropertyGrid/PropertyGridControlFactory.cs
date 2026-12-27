@@ -37,6 +37,11 @@ namespace PropertyTools.Wpf
         private static readonly FontFamilyConverter FontFamilyConverter = new FontFamilyConverter();
 
         /// <summary>
+        /// The enum description converter.
+        /// </summary>
+        private static readonly EnumDescriptionConverter EnumDescriptionConverter = new EnumDescriptionConverter();
+
+        /// <summary>
         /// The cached font families.
         /// </summary>
         private static FontFamily[] cachedFontFamilies;
@@ -735,14 +740,14 @@ namespace PropertyTools.Wpf
 
                 case DataAnnotations.SelectorStyle.ComboBox:
                     {
-                        var c = new ComboBox { ItemsSource = values };
+                        var c = new ComboBox { ItemsSource = values, ItemTemplate = CreateEnumItemTemplate(values) };
                         c.SetBinding(Selector.SelectedValueProperty, property.CreateBinding());
                         return c;
                     }
 
                 case DataAnnotations.SelectorStyle.ListBox:
                     {
-                        var c = new ListBox { ItemsSource = values };
+                        var c = new ListBox { ItemsSource = values, ItemTemplate = CreateEnumItemTemplate(values) };
                         c.SetBinding(Selector.SelectedValueProperty, property.CreateBinding());
                         return c;
                     }
@@ -1094,6 +1099,28 @@ namespace PropertyTools.Wpf
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Creates an item template that shows the descriptions of the specified enumeration values.
+        /// </summary>
+        /// <param name="values">The enumeration values.</param>
+        /// <returns>
+        /// The template, or <c>null</c> if none of the values has a description. The default presentation is then
+        /// kept, since it supports custom type converters on the enumeration type.
+        /// </returns>
+        private static DataTemplate CreateEnumItemTemplate(IEnumerable<object> values)
+        {
+            var hasDescriptions = values.Any(
+                v => v != null && !Equals(EnumDescriptionConverter.Convert(v, typeof(string), null, CultureInfo.CurrentCulture), v.ToString()));
+            if (!hasDescriptions)
+            {
+                return null;
+            }
+
+            var textBlock = new FrameworkElementFactory(typeof(TextBlock));
+            textBlock.SetBinding(TextBlock.TextProperty, new Binding { Converter = EnumDescriptionConverter });
+            return new DataTemplate { VisualTree = textBlock };
         }
 
         /// <summary>
